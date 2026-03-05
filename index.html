@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie & Series Roulette</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --container-bg: #1e293b;
+            --primary: #8b5cf6;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .main-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 40px;
+            max-width: 1000px;
+            width: 100%;
+            background: var(--container-bg);
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        /* Left Side: Inputs & List */
+        .controls-section {
+            flex: 1;
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #a855f7, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .input-group {
+            position: relative;
+            margin-top: 10px;
+        }
+
+        .fancy-input {
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 1.1rem;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            color: #fff;
+            outline: none;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .fancy-input:focus {
+            border-color: var(--primary);
+            background: rgba(255,255,255,0.08);
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.3);
+        }
+
+        .fancy-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .movie-list {
+            list-style: none;
+            max-height: 250px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-right: 5px;
+        }
+
+        .movie-list::-webkit-scrollbar { width: 6px; }
+        .movie-list::-webkit-scrollbar-track { background: transparent; }
+        .movie-list::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+
+        .movie-item {
+            background: rgba(255,255,255,0.05);
+            padding: 12px 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .movie-item span {
+            font-weight: 600;
+        }
+
+        .delete-btn {
+            background: transparent;
+            border: none;
+            color: #ef4444;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: transform 0.2s;
+        }
+
+        .delete-btn:hover { transform: scale(1.2); }
+
+        /* Right Side: Wheel */
+        .wheel-section {
+            flex: 1;
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .wheel-container {
+            position: relative;
+            width: 350px;
+            height: 350px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow: 0 0 30px rgba(0,0,0,0.5);
+        }
+
+        /* The arrow pointing at the winner */
+        .pointer {
+            position: absolute;
+            top: 50%;
+            right: -20px;
+            transform: translateY(-50%);
+            width: 0; 
+            height: 0; 
+            border-top: 15px solid transparent;
+            border-bottom: 15px solid transparent;
+            border-right: 30px solid #ef4444; 
+            z-index: 10;
+            filter: drop-shadow(-3px 0px 5px rgba(0,0,0,0.6));
+        }
+
+        .spin-btn {
+            margin-top: 30px;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            border: none;
+            border-radius: 50px;
+            background: linear-gradient(135deg, #8b5cf6, #d946ef);
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(139, 92, 246, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .spin-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 25px rgba(139, 92, 246, 0.6);
+        }
+
+        .spin-btn:active { transform: translateY(1px); }
+
+        .spin-btn:disabled {
+            background: #475569;
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Winner Modal */
+        #winnerModal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(8px);
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            padding: 50px;
+            border-radius: 24px;
+            text-align: center;
+            border: 2px solid var(--primary);
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 60px rgba(139, 92, 246, 0.6);
+            max-width: 90%;
+        }
+
+        .modal-content h2 {
+            font-size: 1.5rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+
+        .modal-content h3 {
+            font-size: 3.5rem;
+            background: linear-gradient(to right, #fbbf24, #f59e0b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 10px rgba(245, 158, 11, 0.2);
+        }
+
+        .close-btn {
+            padding: 12px 35px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            background: #f1f5f9;
+            color: #0f172a;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .close-btn:hover { background: #cbd5e1; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes popIn { 0% { opacity: 0; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1); } }
+
+        @media(max-width: 768px) {
+            .main-container { flex-direction: column; padding: 25px; }
+            .wheel-container { width: 300px; height: 300px; }
+            .modal-content h3 { font-size: 2.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <!-- Left Section -->
+        <div class="controls-section">
+            <h1>Movie Lottery 🍿</h1>
+            <p style="color: var(--text-muted);">Type a movie or series name and hit Enter.</p>
+            
+            <div class="input-group">
+                <input type="text" id="movieInput" class="fancy-input" placeholder="e.g. Inception, Breaking Bad..." autocomplete="off">
+            </div>
+
+            <ul class="movie-list" id="movieList">
+                <!-- Items generate here -->
+            </ul>
+        </div>
+
+        <!-- Right Section -->
+        <div class="wheel-section">
+            <div class="wheel-container">
+                <div class="pointer"></div>
+                <canvas id="wheelCanvas" width="500" height="500"></canvas>
+            </div>
+            <button class="spin-btn" id="spinBtn" onclick="spinWheel()">Play The Game</button>
+        </div>
+    </div>
+
+    <!-- Winner Modal -->
+    <div id="winnerModal">
+        <div class="modal-content">
+            <h2>The universe has decided. You are watching:</h2>
+            <h3 id="winnerText">Movie Name</h3>
+            <button class="close-btn" onclick="closeModal()">Awesome!</button>
+        </div>
+    </div>
+
+    <script>
+        const colors =['#f43f5e', '#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#06b6d4', '#84cc16'];
+        
+        let movies =[];
+        let currentAngle = 0;
+        
+        // Pure Physics Variables
+        let angularVelocity = 0; // Current rotational speed
+        let angularFriction = 0; // Constant drag applied per frame
+        let isSpinning = false;
+        let animationFrameId;
+
+        const canvas = document.getElementById("wheelCanvas");
+        const ctx = canvas.getContext("2d");
+        const movieInput = document.getElementById("movieInput");
+        const movieListEl = document.getElementById("movieList");
+        const spinBtn = document.getElementById("spinBtn");
+
+        // Load empty state or stored items on start
+        window.onload = () => {
+            loadFromLocalStorage();
+            updateUI();
+        };
+
+        // Title Case Function (capitalizes first letter of every word)
+        function toTitleCase(str) {
+            return str.toLowerCase().split(' ').map(word => {
+                return word.charAt(0).toUpperCase() + word.slice(1);
+            }).join(' ');
+        }
+
+        // Listen for "Enter" key
+        movieInput.addEventListener("keydown", function(e) {
+            if (e.key === "Enter") {
+                let val = movieInput.value.trim();
+                if (val !== "") {
+                    val = toTitleCase(val);
+                    movies.push(val);
+                    movieInput.value = "";
+                    saveAndRender();
+                }
+            }
+        });
+
+        function removeMovie(index) {
+            if(isSpinning) return;
+            movies.splice(index, 1);
+            saveAndRender();
+        }
+
+        function saveAndRender() {
+            localStorage.setItem("movieLotteryList", JSON.stringify(movies));
+            updateUI();
+        }
+
+        function loadFromLocalStorage() {
+            const stored = localStorage.getItem("movieLotteryList");
+            if (stored) {
+                movies = JSON.parse(stored);
+            } else {
+                movies =[]; // Starts entirely empty as requested
+            }
+        }
+
+        function updateUI() {
+            movieListEl.innerHTML = "";
+            movies.forEach((m, i) => {
+                const li = document.createElement("li");
+                li.className = "movie-item";
+                li.innerHTML = `<span>${m}</span> <button class="delete-btn" onclick="removeMovie(${i})">✖</button>`;
+                movieListEl.appendChild(li);
+            });
+
+            // Need at least 2 movies to play the game
+            if (movies.length < 2) {
+                spinBtn.disabled = true;
+                spinBtn.innerText = "Add " + (2 - movies.length) + " More";
+            } else {
+                spinBtn.disabled = false;
+                spinBtn.innerText = "Play The Game";
+            }
+
+            drawWheel();
+        }
+
+        function drawWheel() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (movies.length === 0) {
+                // Draw an empty placeholder wheel if no movies exist yet
+                ctx.beginPath();
+                ctx.arc(canvas.width/2, canvas.height/2, canvas.width/2, 0, 2 * Math.PI);
+                ctx.fillStyle = "#1e293b";
+                ctx.fill();
+                return;
+            }
+
+            const arc = (Math.PI * 2) / movies.length;
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = canvas.width / 2;
+
+            for (let i = 0; i < movies.length; i++) {
+                const angle = currentAngle + i * arc;
+                
+                // Draw slice
+                ctx.beginPath();
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, angle, angle + arc, false);
+                ctx.fill();
+                ctx.save();
+                
+                // Draw separator lines
+                ctx.strokeStyle = "#0f172a";
+                ctx.lineWidth = 5;
+                ctx.stroke();
+
+                // Draw Text inside slice
+                ctx.fillStyle = "white";
+                ctx.translate(
+                    centerX + Math.cos(angle + arc / 2) * (radius - 80),
+                    centerY + Math.sin(angle + arc / 2) * (radius - 80)
+                );
+                ctx.rotate(angle + arc / 2);
+                
+                ctx.font = "bold 22px Poppins, sans-serif";
+                ctx.textAlign = "right";
+                ctx.textBaseline = "middle";
+                ctx.shadowColor = "rgba(0,0,0,0.6)";
+                ctx.shadowBlur = 4;
+                ctx.shadowOffsetX = 2;
+                ctx.shadowOffsetY = 2;
+
+                let text = movies[i];
+                if(text.length > 18) text = text.substring(0, 16) + '...';
+                
+                ctx.fillText(text, 60, 0);
+                ctx.restore();
+            }
+        }
+
+        // --- PURE PHYSICS SPINNING LOGIC ---
+        function spinWheel() {
+            if (movies.length < 2 || isSpinning) return;
+            isSpinning = true;
+            spinBtn.disabled = true;
+            movieInput.disabled = true;
+
+            // Give the wheel a random, powerful initial push (velocity)
+            angularVelocity = Math.random() * 0.2 + 0.35; 
+            
+            // Set uniform friction/drag that gradually slows it down over time
+            angularFriction = Math.random() * 0.0005 + 0.0008;
+
+            physicsLoop();
+        }
+
+        function physicsLoop() {
+            // Apply friction to the velocity
+            angularVelocity -= angularFriction;
+
+            // While the wheel still has momentum, keep spinning
+            if (angularVelocity > 0) {
+                currentAngle += angularVelocity;
+                currentAngle %= (2 * Math.PI); // keep angle clean
+                
+                drawWheel();
+                animationFrameId = requestAnimationFrame(physicsLoop);
+            } else {
+                // The wheel has come to a dead stop
+                angularVelocity = 0;
+                drawWheel(); // One last perfectly crisp frame
+                
+                // Dramatic pause! Let the user stare at what it landed on before the popup
+                setTimeout(() => {
+                    declareWinner();
+                }, 1200); // 1.2 second wait time
+            }
+        }
+
+        function declareWinner() {
+            const arc = (Math.PI * 2) / movies.length;
+            
+            // The pointer sits at 0 radians (middle right edge). 
+            // We calculate how much the wheel was rotated and find which slice currently sits at 0 radians.
+            const offset = (2 * Math.PI - currentAngle) % (2 * Math.PI);
+            const winningIndex = Math.floor(offset / arc);
+            
+            const winner = movies[winningIndex];
+            
+            // Display winner
+            document.getElementById("winnerText").innerText = winner;
+            document.getElementById("winnerModal").style.display = "flex";
+            
+            // Re-enable controls
+            isSpinning = false;
+            spinBtn.disabled = false;
+            movieInput.disabled = false;
+        }
+
+        function closeModal() {
+            document.getElementById("winnerModal").style.display = "none";
+        }
+    </script>
+</body>
+</html>
